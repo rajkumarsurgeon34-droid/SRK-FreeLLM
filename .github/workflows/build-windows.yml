@@ -1,0 +1,66 @@
+name: Build SRK FreeLLM (Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    # windows-2022 (VS 2022): needed for the better-sqlite3 native build
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Install desktop dependencies
+        run: npm --prefix desktop ci
+
+      - name: Build client + desktop bundles
+        shell: bash
+        run: |
+          npm run build -w client
+          npm --prefix desktop run build:all
+          npm --prefix desktop run stage:client
+
+      - name: Package Windows installer
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          set -e
+          # Hide the root package.json so electron-builder treats desktop/ as the project root
+          mv package.json "$RUNNER_TEMP/root-package.json"
+          cd desktop
+          npx --no-install electron-builder --win --x64 --publish never
+          mv "$RUNNER_TEMP/root-package.json" ../package.json
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: SRK-FreeLLM-Windows
+          path: |
+            desktop/dist-electron/*.exe
+            desktop/dist-electron/*.zip
+            desktop/dist-electron/latest.yml
+            desktop/dist-electron/*.blockmap
+
+      - name: Attach to release (tags only)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            desktop/dist-electron/*.exe
+            desktop/dist-electron/*.zip
+            desktop/dist-electron/latest.yml
+            desktop/dist-electron/*.blockmap
