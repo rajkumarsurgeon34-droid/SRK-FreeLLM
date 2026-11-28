@@ -14,7 +14,7 @@ jobs:
     # windows-2022 (VS 2022): needed for the better-sqlite3 native build
     runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v4
         with:
