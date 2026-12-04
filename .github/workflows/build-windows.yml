@@ -46,7 +46,7 @@ jobs:
           mv "$RUNNER_TEMP/root-package.json" ../package.json
 
       - name: Upload installer
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: SRK-FreeLLM-Windows
           path: |
